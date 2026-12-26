@@ -30,6 +30,14 @@ def test_app_shows_the_frozen_holdout_result():
     assert app["holdout"] == json.load(open(ROOT / "results" / "holdout.json"))
 
 
+def test_app_riskiest_tenth_matches_the_committed_predictions():
+    app = json.load(open(ROOT / "web" / "data.json"))["practice"]
+    pred = pd.read_csv(ROOT / "results" / "holdout_predictions.csv.gz")
+    top = sum(g.nlargest(len(g) // 10, "boosted trees").y.sum() for _, g in pred.groupby("fy"))
+    assert app["boosted trees"]["top"] == top
+    assert app["gone"] == pred.y.sum()
+
+
 @needs_data
 def test_inputs_ignore_filings_after_the_decision_year():
     panel = pd.read_parquet(INTERIM / "panel.parquet")

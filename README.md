@@ -51,6 +51,12 @@ baseline, the AUC gain is 0.107 to 0.164 (95% intervals from resampling whole fu
 families 1,000 times). Estimates are well calibrated: in each tenth of the test set, the
 share gone is within 1.2 points of the average estimate.
 
+In practice: of the tenth of funds Fund Fate rated riskiest in each test year, 44% were
+gone within three years, against 35% for logistic regression's riskiest tenth and 30% for
+the most expensive tenth. Of the tenth it rated safest, 1.7% were gone. That riskiest
+tenth still held only 28% of all closures, and 56% of the funds in it survived, so this
+narrows where to look and does not call individual funds.
+
 The 37,270 fund-years come from 14,190 different funds in 1,384 families, so most funds
 appear in more than one test year. The intervals resample whole families for that reason.
 
@@ -115,7 +121,7 @@ against the fund's own benchmark, and how many of the family's funds recently cl
 ```sh
 python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
 SEC_USER_AGENT="Your Name you@example.com" data/get.sh   # 1.3 GB, checksums verified
-./run_pipeline.sh                                        # about 10 minutes
+./run_pipeline.sh                                        # about 25 minutes on 8 cores
 pytest -q && ruff check . && (cd web && npm test)
 ```
 

@@ -129,7 +129,7 @@ function gameView() {
 function evidence() {
   const H = D.holdout, S = H.scores;
   const row = (n, s) => `<tr><td>${n}</td><td class="n">${s.auc.toFixed(3)}</td><td class="n">${s.brier.toFixed(4)}</td></tr>`;
-  const g = H.gain_vs_fees_only, gl = H.gain_vs_logistic, N = D.notes, C = D.corrected.scores;
+  const g = H.gain_vs_fees_only, gl = H.gain_vs_logistic, N = D.notes, C = D.corrected.scores, P = D.practice;
   const names = { "base rate": "Same guess for every fund", "fees only": "Fees only", "age and family": "Fee, age and family record", logistic: "Logistic regression, all facts", "additive trees": "Additive trees", "boosted trees": "Fund Fate (boosted trees)" };
   return `<h1>Evidence</h1>
   <p class="lead">We fixed the rules in a commit, then scored ${H.n.toLocaleString("en-US")} fund-years from 2020 to 2022 that the model had not learned from. ${pct(H.gone_rate)} of those funds were gone within three years.</p>
@@ -138,6 +138,11 @@ function evidence() {
   <tbody>${Object.keys(names).map((k) => row(names[k], S[k])).join("")}</tbody></table></div>
   <p><strong>The fair comparison is logistic regression on the same facts.</strong> Against it the ranking gain is ${gl.auc_gain[0].toFixed(3)} to ${gl.auc_gain[1].toFixed(3)} and the probability error falls by ${pct(gl.brier_skill[0])} to ${pct(gl.brier_skill[1])}. Against fees alone, an easy baseline, the ranking gain is ${g.auc_gain[0].toFixed(3)} to ${g.auc_gain[1].toFixed(3)}. These are 95% intervals from resampling whole fund families.</p>
   <p>The ${H.n.toLocaleString("en-US")} fund-years come from ${N.distinct_funds.toLocaleString("en-US")} different funds in ${N.families.toLocaleString("en-US")} families, so most funds appear in more than one year.</p>
+  <h2>What that means in practice</h2>
+  <p>Take the tenth of funds each method rated riskiest in each test year, ${P["boosted trees"].n.toLocaleString("en-US")} fund-years in all.</p>
+  <div class="scroll"><table><thead><tr><th>Riskiest tenth according to</th><th class="n">Gone within three years</th><th class="n">Share of all closures caught</th></tr></thead>
+  <tbody>${[["fees only", "Fees only"], ["logistic", "Logistic regression, all facts"], ["boosted trees", "Fund Fate"]].map(([k, n]) => `<tr><td>${n}</td><td class="n">${pct(P[k].top / P[k].n)}</td><td class="n">${pct(P[k].top / P.gone)}</td></tr>`).join("")}</tbody></table></div>
+  <p>Among the tenth Fund Fate rated safest, ${(100 * P["boosted trees"].bottom / P["boosted trees"].n).toFixed(1)}% were gone. But ${pct(1 - P["boosted trees"].top / P["boosted trees"].n)} of its riskiest tenth survived, and ${pct(1 - P["boosted trees"].top / P.gone)} of closures were outside that tenth. It narrows where to look; it does not call individual funds.</p>
   <h2>Corrected rerun</h2>
   <p>After the test, a review found two places where the code could see slightly later information: a register dated one year ahead when labelling training funds, and past-year returns first published after the decision year. Removing both changed the inputs of ${N.inputs_changed.toLocaleString("en-US")} of ${N.rows.toLocaleString("en-US")} fund-years, ${N.inputs_changed_test} of them in the test, and moved test estimates by ${(N.mean_shift * 100).toFixed(1)} percentage points on average. The table above is the original frozen run. The rerun is below, and the estimates on the Funds page use the corrected code.</p>
   <div class="scroll"><table><thead><tr><th>Run</th><th class="n">Fund Fate (AUC)</th><th class="n">Logistic regression (AUC)</th><th class="n">Fund Fate (Brier)</th></tr></thead>

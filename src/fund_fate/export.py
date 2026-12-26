@@ -70,7 +70,8 @@ def main():
     res = json.load(open(ROOT / "results" / "holdout.json"))
     res_fixed = json.load(open(ROOT / "results" / "holdout_corrected.json"))
     for name, d in (("holdout", hold), ("holdout_corrected", fixed)):
-        d.round(5).to_csv(ROOT / "results" / f"{name}_predictions.csv.gz", index=False)
+        d.round(5).to_csv(ROOT / "results" / f"{name}_predictions.csv.gz", index=False,
+                          compression={"method": "gzip", "mtime": 0})
 
     last = p.groupby("series").fy.max()
     gone = hold[hold.y == 1]
@@ -122,6 +123,18 @@ def main():
     cal = hold.groupby("bin").agg(p=("boosted trees", "mean"), y=("y", "mean"),
                                   n=("y", "size")).round(4).to_dict("records")
     rob = robustness(p, hold)
+
+    # In plain terms: the tenth of funds each method rates riskiest in each test year.
+    def tenth(col):
+        top = bottom = k = 0
+        for _, g in hold.groupby("fy"):
+            n = len(g) // 10
+            k += n
+            top += int(g.nlargest(n, col).y.sum())
+            bottom += int(g.nsmallest(n, col).y.sum())
+        return {"n": k, "top": top, "bottom": bottom}
+    practice = {"gone": int(hold.y.sum()), **{m: tenth(m) for m in
+                                              ("fees only", "logistic", "boosted trees")}}
     json.dump(rob, open(ROOT / "results" / "robustness.json", "w"), indent=1)
 
     data = {
@@ -131,7 +144,7 @@ def main():
         "decision_year": LAST_FULL_YEAR, "trained_on": len(tr),
         "funds": funds, "game": game_rows, "holdout": res, "dev": dev["scores"],
         "corrected": res_fixed, "notes": extra,
-        "calibration": cal, "robustness": rob,
+        "calibration": cal, "practice": practice, "robustness": rob,
         "tested": [[_num(a), int(b)] for a, b in
                    hold.sort_values("boosted trees")[["boosted trees", "y"]].to_numpy()[::4]],
         "medians": [_num(now[f].median(), 5) for f in FEATURES],
