@@ -1,0 +1,26 @@
+{
+ "base rate": {
+  "auc": 0.4939,
+  "brier": 0.1526
+ },
+ "fees only": {
+  "auc": 0.5547,
+  "brier": 0.1523
+ },
+ "age and family": {
+  "auc": 0.6486,
+  "brier": 0.1441
+ },
+ "logistic": {
+  "auc": 0.6689,
+  "brier": 0.1428
+ },
+ "additive trees": {
+  "auc": 0.7126,
+  "brier": 0.1381
+ },
+ "boosted trees": {
+  "auc": 0.7268,
+  "brier": 0.1359
+ }
+}
