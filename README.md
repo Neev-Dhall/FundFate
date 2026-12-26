@@ -89,7 +89,7 @@ Public, free, no personal data:
 (2010 Q4 to November 2026) and the
 [SEC Investment Company Series and Class register](https://www.sec.gov/about/opendatasetsshtmlinvestment_company).
 
-## How it was built
+## More
 
-Code and text were written by an AI coding agent (Devin) directed by Neev Dhall. See
+Built by Neev Dhall. See
 [MODEL_CARD.md](MODEL_CARD.md) for intended use. MIT licence.
