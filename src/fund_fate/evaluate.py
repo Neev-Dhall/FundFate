@@ -63,5 +63,11 @@ if __name__ == "__main__":
         print(year, len(g), round(g.y.mean(), 3), scores(g, names).auc.round(3).to_dict())
     res.to_parquet(INTERIM / f"{which}_predictions.parquet", index=False)
     (ROOT / "results").mkdir(exist_ok=True)
-    json.dump(scores(res, names).round(4).to_dict("index"),
-              open(ROOT / "results" / f"{which}.json", "w"), indent=1)
+    out = {"n": len(res), "gone_rate": round(float(res.y.mean()), 4),
+           "scores": scores(res, names).round(4).to_dict("index"),
+           "by_year": {int(y): scores(g, names).round(4).to_dict("index")
+                       for y, g in res.groupby("fy")}}
+    for base in ("fees only", "logistic"):
+        out[f"gain_vs_{base.replace(' ', '_')}"] = bootstrap_gain(res, "boosted trees", base)
+        print(base, out[f"gain_vs_{base.replace(' ', '_')}"])
+    json.dump(out, open(ROOT / "results" / f"{which}.json", "w"), indent=1)

@@ -63,5 +63,5 @@ fund families.
 Before this protocol was written, one untuned feasibility run printed AUC and Brier
 scores for 2020 to 2022 (boosted trees about 0.73 against 0.64 for fees only). No model,
 feature or label choice was made from those numbers, but the holdout is not perfectly
-blind. That run also included a ticker feature that leaked later information, which was
-found and removed using development years.
+blind. Separately, a development-only run included a ticker feature that leaked later
+information; it was found and fixed before this protocol was written.
