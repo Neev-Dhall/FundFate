@@ -3,6 +3,6 @@ __pycache__/
 data/raw/
 data/interim/
 data/dl.log
-data/cand.txt
 .pytest_cache/
 .ruff_cache/
+*.egg-info/

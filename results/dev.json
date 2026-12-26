@@ -1,26 +1,182 @@
 {
- "base rate": {
-  "auc": 0.4939,
-  "brier": 0.1526
+ "n": 63479,
+ "gone_rate": 0.1858,
+ "scores": {
+  "base rate": {
+   "auc": 0.4939,
+   "brier": 0.1526
+  },
+  "fees only": {
+   "auc": 0.5547,
+   "brier": 0.1523
+  },
+  "age and family": {
+   "auc": 0.6486,
+   "brier": 0.1441
+  },
+  "logistic": {
+   "auc": 0.6689,
+   "brier": 0.1428
+  },
+  "additive trees": {
+   "auc": 0.7126,
+   "brier": 0.1381
+  },
+  "boosted trees": {
+   "auc": 0.7268,
+   "brier": 0.1359
+  }
  },
- "fees only": {
-  "auc": 0.5547,
-  "brier": 0.1523
+ "by_year": {
+  "2015": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.15
+   },
+   "fees only": {
+    "auc": 0.6122,
+    "brier": 0.15
+   },
+   "age and family": {
+    "auc": 0.6462,
+    "brier": 0.1429
+   },
+   "logistic": {
+    "auc": 0.682,
+    "brier": 0.1452
+   },
+   "additive trees": {
+    "auc": 0.7089,
+    "brier": 0.1379
+   },
+   "boosted trees": {
+    "auc": 0.727,
+    "brier": 0.1359
+   }
+  },
+  "2016": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.1553
+   },
+   "fees only": {
+    "auc": 0.6048,
+    "brier": 0.1547
+   },
+   "age and family": {
+    "auc": 0.6503,
+    "brier": 0.1474
+   },
+   "logistic": {
+    "auc": 0.6698,
+    "brier": 0.1452
+   },
+   "additive trees": {
+    "auc": 0.6996,
+    "brier": 0.1414
+   },
+   "boosted trees": {
+    "auc": 0.7117,
+    "brier": 0.1398
+   }
+  },
+  "2017": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.1557
+   },
+   "fees only": {
+    "auc": 0.6335,
+    "brier": 0.1555
+   },
+   "age and family": {
+    "auc": 0.6723,
+    "brier": 0.146
+   },
+   "logistic": {
+    "auc": 0.6715,
+    "brier": 0.1454
+   },
+   "additive trees": {
+    "auc": 0.7074,
+    "brier": 0.1417
+   },
+   "boosted trees": {
+    "auc": 0.7282,
+    "brier": 0.1388
+   }
+  },
+  "2018": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.1567
+   },
+   "fees only": {
+    "auc": 0.6628,
+    "brier": 0.1559
+   },
+   "age and family": {
+    "auc": 0.6608,
+    "brier": 0.1469
+   },
+   "logistic": {
+    "auc": 0.6866,
+    "brier": 0.1436
+   },
+   "additive trees": {
+    "auc": 0.7282,
+    "brier": 0.1394
+   },
+   "boosted trees": {
+    "auc": 0.7376,
+    "brier": 0.137
+   }
+  },
+  "2019": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.1454
+   },
+   "fees only": {
+    "auc": 0.6512,
+    "brier": 0.1451
+   },
+   "age and family": {
+    "auc": 0.6625,
+    "brier": 0.1374
+   },
+   "logistic": {
+    "auc": 0.6852,
+    "brier": 0.1348
+   },
+   "additive trees": {
+    "auc": 0.7271,
+    "brier": 0.1301
+   },
+   "boosted trees": {
+    "auc": 0.7385,
+    "brier": 0.1278
+   }
+  }
  },
- "age and family": {
-  "auc": 0.6486,
-  "brier": 0.1441
+ "gain_vs_fees_only": {
+  "auc_gain": [
+   0.15095004376183194,
+   0.19380837792253697
+  ],
+  "brier_skill": [
+   0.08882342067473012,
+   0.12800771497475016
+  ]
  },
- "logistic": {
-  "auc": 0.6689,
-  "brier": 0.1428
- },
- "additive trees": {
-  "auc": 0.7126,
-  "brier": 0.1381
- },
- "boosted trees": {
-  "auc": 0.7268,
-  "brier": 0.1359
+ "gain_vs_logistic": {
+  "auc_gain": [
+   0.046108079344225894,
+   0.07014107745085954
+  ],
+  "brier_skill": [
+   0.03714501018306976,
+   0.06091804841250991
+  ]
  }
 }

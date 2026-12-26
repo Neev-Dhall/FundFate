@@ -1,0 +1,107 @@
+[
+ {
+  "name": "All test funds",
+  "n": 37270,
+  "gone": 0.1583,
+  "auc_fee": 0.6064,
+  "auc": 0.7403,
+  "auc_gain": [
+   0.1081,
+   0.164
+  ],
+  "skill": [
+   0.0865,
+   0.1335
+  ]
+ },
+ {
+  "name": "Gone must also be missing from the SEC's 2026 register",
+  "n": 37270,
+  "gone": 0.13,
+  "auc_fee": 0.5744,
+  "auc": 0.7397,
+  "auc_gain": [
+   0.1375,
+   0.1943
+  ],
+  "skill": [
+   0.0735,
+   0.1186
+  ]
+ },
+ {
+  "name": "Leaving out the largest fund family",
+  "n": 36328,
+  "gone": 0.1599,
+  "auc_fee": 0.6059,
+  "auc": 0.7377,
+  "auc_gain": [
+   0.1078,
+   0.1633
+  ],
+  "skill": [
+   0.085,
+   0.131
+  ]
+ },
+ {
+  "name": "Funds with at least 5 years on file",
+  "n": 26956,
+  "gone": 0.1249,
+  "auc_fee": 0.5948,
+  "auc": 0.7362,
+  "auc_gain": [
+   0.1101,
+   0.1729
+  ],
+  "skill": [
+   0.0905,
+   0.1352
+  ]
+ },
+ {
+  "name": "Funds with under 5 years on file",
+  "n": 10314,
+  "gone": 0.2458,
+  "auc_fee": 0.6057,
+  "auc": 0.6827,
+  "auc_gain": [
+   0.0407,
+   0.1245
+  ],
+  "skill": [
+   0.0559,
+   0.1497
+  ]
+ },
+ {
+  "name": "Leaving out index funds and ETFs (by name)",
+  "n": 29535,
+  "gone": 0.1602,
+  "auc_fee": 0.6072,
+  "auc": 0.7356,
+  "auc_gain": [
+   0.1004,
+   0.1609
+  ],
+  "skill": [
+   0.0843,
+   0.1323
+  ]
+ },
+ {
+  "name": "Families with 10 funds or fewer",
+  "n": 9287,
+  "gone": 0.1588,
+  "auc_fee": 0.5864,
+  "auc": 0.7143,
+  "auc_gain": [
+   0.0953,
+   0.1636
+  ],
+  "skill": [
+   0.0538,
+   0.1051
+  ]
+ }
+]

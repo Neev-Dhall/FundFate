@@ -49,7 +49,7 @@ def bootstrap_gain(res, model, base, n=1000, seed=20261226):
             continue
         auc.append(roc_auc_score(s.y, s[model]) - roc_auc_score(s.y, s[base]))
         skill.append(1 - brier_score_loss(s.y, s[model]) / brier_score_loss(s.y, s[base]))
-    q = lambda v: [float(x) for x in np.percentile(v, [2.5, 97.5])]  # noqa: E731
+    q = lambda v: [float(x) for x in np.percentile(v, [2.5, 97.5])]
     return {"auc_gain": q(auc), "brier_skill": q(skill)}
 
 
