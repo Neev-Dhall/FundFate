@@ -7,6 +7,12 @@ years. When that happens investors are paid out or moved at a time they did not 
 which can trigger tax and leaves them out of the market. Fund Fate estimates that chance
 for 14,065 funds, using only what each fund published in its own prospectus.
 
+![A fund's page: its estimate, what moves it and what to check](docs/fund.png)
+
+**Who it is for:** people who hold or are choosing funds and want to know which ones
+deserve a closer look at their filings, and students learning how to test a forecast
+honestly.
+
 It is a research and education tool. It does not say which fund to buy, and it says
 nothing about returns.
 
@@ -125,6 +131,20 @@ Public, free, no personal data:
 [SEC Mutual Fund Prospectus Risk/Return Summary Data Sets](https://www.sec.gov/data-research/sec-markets-data/mutual-fund-prospectus-riskreturn-summary-data-sets)
 (2010 Q4 to November 2026) and the
 [SEC Investment Company Series and Class register](https://www.sec.gov/about/opendatasetsshtmlinvestment_company).
+
+## Screenshots
+
+| Search | What if | Evidence |
+|---|---|---|
+| ![Fund search](docs/funds.png) | ![What-if sliders](docs/whatif.png) | ![Evidence page](docs/evidence.png) |
+
+## Credits
+
+- **Data:** US Securities and Exchange Commission, public domain. No personal data.
+- **Model:** [LightGBM](https://github.com/microsoft/LightGBM) (MIT), trained here from
+  scratch. No pretrained model or external API is used.
+- **Libraries:** pandas, NumPy, scikit-learn, PyArrow (BSD or Apache 2.0); pytest and
+  Ruff for checks. The web app uses no libraries.
 
 ## More
 

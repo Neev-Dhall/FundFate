@@ -71,3 +71,7 @@ footer { border-top: 1px solid var(--line); padding-top: 1.25rem; padding-bottom
 }
 .reasons li { grid-template-columns: 8rem 1fr 10rem; }
 @media (max-width: 640px) { .reasons li { grid-template-columns: 1fr; } }
+
+.changes { list-style: none; padding: 0; margin: .5rem 0; }
+.changes li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line, #e5e9ee); }
+.changes li span:last-child { white-space: nowrap; }

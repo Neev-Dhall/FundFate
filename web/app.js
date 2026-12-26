@@ -25,6 +25,7 @@ const rangeBar = (p) => `
 function trackRecord(p) {
   const s = similarTested(D.tested, p);
   const [lo, hi] = wilson(s.gone, s.n);
+  if (s.hi - s.lo > 0.1) return `<p class="note"><strong>Poorly tested at this level.</strong> Few test funds had an estimate near ${pct(p)}, so there is no reliable range. Of the ${s.n} closest (${pct(s.lo)} to ${pct(s.hi)}), ${s.gone} were gone within three years. Treat this estimate as rough.</p>`;
   return `<p class="note"><strong>Likely range: ${pct(lo)} to ${pct(hi)}.</strong> ${s.gone} of the ${s.n} test funds with the closest estimates (${pct(s.lo)} to ${pct(s.hi)}) were gone within three years. The range is the 95% interval around that share. It covers funds like this one on average, not what the model missed about this fund.</p>`;
 }
 
@@ -88,7 +89,7 @@ function whatif(id) {
   const draw = () => {
     const p = forecast(D.trees, x);
     const fx = changeEffects(D.trees, start, x).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
-    const why = fx.length ? `<h3>What your changes did</h3><ul class="reasons">${fx.map(([i, v]) => `<li><span>${D.labels[D.features[i]][0]}: ${fmt(D.features[i], start[i])} to ${fmt(D.features[i], x[i])}</span><span></span><span class="${Math.abs(v) < 0.02 ? "muted" : v > 0 ? "silent" : "heard"}">${Math.abs(v) < 0.02 ? "No real effect" : v > 0 ? "Raises the chance" : "Lowers the chance"}</span></li>`).join("")}</ul><p class="muted">Started at ${pct(p0)}. Each line is the effect of undoing that one change.</p>` : `<p class="muted">Move a slider to see what each change does.</p>`;
+    const why = fx.length ? `<h3>What your changes did</h3><ul class="changes">${fx.map(([i, v]) => `<li><span>${D.labels[D.features[i]][0]}: ${fmt(D.features[i], start[i])} to ${fmt(D.features[i], x[i])}</span><span class="${Math.abs(v) < 0.02 ? "muted" : v > 0 ? "silent" : "heard"}">${Math.abs(v) < 0.02 ? "No real effect" : v > 0 ? "Raises the chance" : "Lowers the chance"}</span></li>`).join("")}</ul><p class="muted">Started at ${pct(p0)}. Each line is the effect of undoing that one change.</p>` : `<p class="muted">Move a slider to see what each change does.</p>`;
     document.querySelector("#wi").innerHTML = `<p class="big">${pct(p)}</p>${rangeBar(p)}${trackRecord(p)}${why}`;
     SLIDERS.forEach(([f]) => { document.querySelector(`#o_${f}`).textContent = fmt(f, x[F[f]]); });
   };
