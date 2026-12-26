@@ -35,7 +35,7 @@ that were already known at the end of that year. 15.8% of test funds were gone.
 | Same guess for every fund | 0.509 | 0.1333 |
 | Fees only | 0.606 | 0.1331 |
 | Fee, age and family record (logistic) | 0.664 | 0.1289 |
-| Logistic regression, all 35 facts | 0.698 | 0.1259 |
+| Logistic regression, all 43 facts | 0.698 | 0.1259 |
 | Additive trees | 0.728 | 0.1210 |
 | **Fund Fate (boosted trees)** | **0.740** | **0.1187** |
 
