@@ -1,0 +1,130 @@
+{
+ "n": 37270,
+ "gone_rate": 0.1583,
+ "scores": {
+  "base rate": {
+   "auc": 0.5093,
+   "brier": 0.1333
+  },
+  "fees only": {
+   "auc": 0.6064,
+   "brier": 0.1331
+  },
+  "age and family": {
+   "auc": 0.6637,
+   "brier": 0.1289
+  },
+  "logistic": {
+   "auc": 0.6979,
+   "brier": 0.1259
+  },
+  "additive trees": {
+   "auc": 0.7275,
+   "brier": 0.121
+  },
+  "boosted trees": {
+   "auc": 0.7403,
+   "brier": 0.1187
+  }
+ },
+ "by_year": {
+  "2020": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.1324
+   },
+   "fees only": {
+    "auc": 0.6293,
+    "brier": 0.1323
+   },
+   "age and family": {
+    "auc": 0.6625,
+    "brier": 0.1275
+   },
+   "logistic": {
+    "auc": 0.6985,
+    "brier": 0.1243
+   },
+   "additive trees": {
+    "auc": 0.7305,
+    "brier": 0.1193
+   },
+   "boosted trees": {
+    "auc": 0.7416,
+    "brier": 0.1172
+   }
+  },
+  "2021": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.1278
+   },
+   "fees only": {
+    "auc": 0.6242,
+    "brier": 0.1276
+   },
+   "age and family": {
+    "auc": 0.6722,
+    "brier": 0.1244
+   },
+   "logistic": {
+    "auc": 0.6937,
+    "brier": 0.1227
+   },
+   "additive trees": {
+    "auc": 0.7246,
+    "brier": 0.1178
+   },
+   "boosted trees": {
+    "auc": 0.7368,
+    "brier": 0.1157
+   }
+  },
+  "2022": {
+   "base rate": {
+    "auc": 0.5,
+    "brier": 0.1398
+   },
+   "fees only": {
+    "auc": 0.6462,
+    "brier": 0.1393
+   },
+   "age and family": {
+    "auc": 0.6624,
+    "brier": 0.1347
+   },
+   "logistic": {
+    "auc": 0.7046,
+    "brier": 0.1305
+   },
+   "additive trees": {
+    "auc": 0.7349,
+    "brier": 0.1259
+   },
+   "boosted trees": {
+    "auc": 0.7476,
+    "brier": 0.1231
+   }
+  }
+ },
+ "gain_vs_fees_only": {
+  "auc_gain": [
+   0.10727207347033767,
+   0.16352680598768826
+  ],
+  "brier_skill": [
+   0.08633157800233919,
+   0.13245119760495414
+  ]
+ },
+ "gain_vs_logistic": {
+  "auc_gain": [
+   0.028552972913953974,
+   0.0554679261673317
+  ],
+  "brier_skill": [
+   0.041574333352743846,
+   0.07240727980018374
+  ]
+ }
+}
