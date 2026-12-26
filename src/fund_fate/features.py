@@ -6,6 +6,8 @@ prospectus that year.  Outcome: the fund publishes no prospectus after `fy + 2`.
 import glob
 import re
 
+import sys
+
 import numpy as np
 import pandas as pd
 
@@ -74,11 +76,16 @@ def moved_series(reg: pd.DataFrame) -> pd.DataFrame:
     return j.groupby("series").min_new.min().rename("moved_year").reset_index()
 
 
-def add_features(panel: pd.DataFrame, ret: pd.DataFrame, reg: pd.DataFrame) -> pd.DataFrame:
+def add_features(panel: pd.DataFrame, ret: pd.DataFrame, reg: pd.DataFrame,
+                 corrected: bool = False) -> pd.DataFrame:
     p = panel[panel.fy >= 2011].copy()
     ret = ret[ret.ret_fy <= ret.year + 2]
     h = p[["series", "fy"]].merge(ret, on="series")
     h = h[h.year < h.fy].sort_values("year")
+    if corrected:
+        # The frozen pipeline kept a past year's return even when it was first published
+        # in a prospectus after the decision year.
+        h = h[h.ret_fy <= h.fy]
     g = h.groupby(["series", "fy"]).ret
     bars = pd.DataFrame({"bar_n": g.size(), "bar_sd": g.std(), "bar_min": g.min(),
                          "bar_mean": g.mean(), "bar_last": g.last()}).reset_index()
@@ -126,30 +133,37 @@ def add_features(panel: pd.DataFrame, ret: pd.DataFrame, reg: pd.DataFrame) -> p
     return p
 
 
-def labels_as_of(p: pd.DataFrame, year: int) -> pd.Series:
+def labels_as_of(p: pd.DataFrame, year: int, corrected: bool = False) -> pd.Series:
     """1 if, using only filings up to `year`, the fund published nothing after fy + HORIZON."""
     known = p[p.fy <= year]
     last = known.groupby("series").fy.max()
     last = p.series.map(last)
     y = (last <= p.fy + HORIZON).astype(float)
-    moved = p.moved_year.notna() & (p.moved_year <= year + 1) & (p.moved_year >= last - 1)
+    # The frozen pipeline let a register dated one year after `year` mark a fund as moved.
+    moved = (p.moved_year.notna() & (p.moved_year <= year + (0 if corrected else 1))
+             & (p.moved_year >= last - 1))
     y[moved] = 0.0
     y[(p.fy + HORIZON + 1 > year)] = np.nan
     return y
 
 
-def build() -> pd.DataFrame:
+def dataset_path(corrected: bool = False):
+    return INTERIM / ("dataset_corrected.parquet" if corrected else "dataset.parquet")
+
+
+def build(corrected: bool = False) -> pd.DataFrame:
     panel = pd.read_parquet(INTERIM / "panel.parquet")
     ret = pd.read_parquet(INTERIM / "returns.parquet")
     reg = load_register()
-    p = add_features(panel, ret, reg)
+    p = add_features(panel, ret, reg, corrected)
     # The 2026 filings (January to November) are used only to confirm absence.
     p["y"] = labels_as_of(p, LAST_FULL_YEAR + 1).where(p.fy + HORIZON < LAST_FULL_YEAR)
     return p
 
 
 if __name__ == "__main__":
-    p = build()
-    p.to_parquet(INTERIM / "dataset.parquet", index=False)
+    corrected = "corrected" in sys.argv
+    p = build(corrected)
+    p.to_parquet(dataset_path(corrected), index=False)
     print(len(p), p.groupby("fy").y.agg(["mean", "count"]).round(3).T.to_string())
     print(p[FEATURES].isna().mean().round(2).to_dict())

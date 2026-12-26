@@ -5,4 +5,7 @@ cd "$(dirname "$0")"
 for step in extract panel features; do python -m fund_fate.$step; done
 python -m fund_fate.evaluate dev
 python -m fund_fate.evaluate holdout
+# Rerun with two small look-ahead faults removed, reported beside the frozen result.
+python -m fund_fate.features corrected
+python -m fund_fate.evaluate holdout corrected
 python -m fund_fate.export

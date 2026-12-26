@@ -39,10 +39,35 @@ that were already known at the end of that year. 15.8% of test funds were gone.
 | Additive trees | 0.728 | 0.1210 |
 | **Fund Fate (boosted trees)** | **0.740** | **0.1187** |
 
-Against fees alone the AUC gain is 0.107 to 0.164 and the Brier score falls 9% to 13%
-(95% intervals from resampling whole fund families 1,000 times). Against logistic
-regression the AUC gain is 0.029 to 0.055. Estimates are well calibrated: in each tenth
-of the test set, the share gone is within 1.2 points of the average estimate.
+The fair comparison is logistic regression on the same 43 facts: against it the AUC gain
+is 0.029 to 0.055 and the Brier score falls 4% to 7%. Against fees alone, an easy
+baseline, the AUC gain is 0.107 to 0.164 (95% intervals from resampling whole fund
+families 1,000 times). Estimates are well calibrated: in each tenth of the test set, the
+share gone is within 1.2 points of the average estimate.
+
+The 37,270 fund-years come from 14,190 different funds in 1,384 families, so most funds
+appear in more than one test year. The intervals resample whole families for that reason.
+
+### Corrected rerun
+
+After the test, a code review found two places where the frozen pipeline could see
+slightly later information:
+
+- when labelling training funds as moved, it read a register dated one year ahead
+  (4 to 9 training labels per test year);
+- it used past-year returns that a fund first published after the decision year
+  (6,463 of 201,430 fund-years, 219 of them in the test).
+
+The table above is the original frozen run and is kept as the headline. With both faults
+removed (`python -m fund_fate.evaluate holdout corrected`):
+
+| Run | Fund Fate AUC | Logistic AUC | Fund Fate Brier |
+|---|---|---|---|
+| Original, frozen | 0.7403 | 0.6979 | 0.1187 |
+| Corrected rerun | 0.7393 | 0.6971 | 0.1187 |
+
+The live estimates in the app use the corrected code. Row-level predictions for both
+runs are in `results/*_predictions.csv.gz`, and a test recomputes every score from them.
 
 Fees are the standard advice for choosing a fund, so they are the baseline to beat.
 What adds most beyond them: other running expenses (a sign of a small fund), returns
@@ -60,14 +85,22 @@ against the fund's own benchmark, and how many of the family's funds recently cl
 - **Labels come from filings stopping.** Checked against the SEC's separate 2026 fund
   register: 98% of funds labelled gone in 2011 to 2019 are absent from it. Requiring both
   signals leaves the result unchanged (AUC 0.740).
+- **Some closures were already under way.** 37% of the test funds counted as gone never
+  published another prospectus after the decision year, so for them the model is
+  spotting a closure in progress. Leaving them out, AUC is 0.726.
 - **No fund size.** Assets under management are the best-known predictor of closure and
   are not in this data. A user who knows a fund is tiny knows more than the model.
 - **Weaker for young funds.** AUC is 0.683 for funds with under five years on file.
 - **Live estimates are untested.** Forecasts from 2025 prospectuses cannot be checked
-  until the end of 2027.
+  until the 2028 filings are in: "gone" means no new prospectus after 2027.
+- **Ranges are averages.** The range shown for a fund is the 95% interval around the
+  share gone among the 300 test funds with the closest estimates. It does not capture
+  what the model fails to see about that one fund.
+- **Some filed figures are wrong.** A few funds report costs above 10% of assets, almost
+  certainly filing errors. The app shows them as filed and says so.
 - **Prospectus text is not used.** The SEC text files are missing for 2015 and 2023, so
-  using them would have broken the walk-forward test. Fund type comes from keywords in
-  the fund's name.
+  using them would have broken the walk-forward test. `extract.py` still saves the text
+  for future work. Fund type comes from keywords in the fund's name.
 - **Possible harm.** A high estimate could push investors out of a fund and so help
   close it. Estimates are probabilities, not verdicts; most funds flagged at 40% survive.
 
@@ -79,6 +112,10 @@ SEC_USER_AGENT="Your Name you@example.com" data/get.sh   # 1.3 GB, checksums ver
 ./run_pipeline.sh                                        # about 10 minutes
 pytest -q && ruff check . && (cd web && npm test)
 ```
+
+Without the download, `pytest` still recomputes the headline scores from the committed
+predictions. With it, two more tests rebuild the inputs and labels using only filings up
+to 2019 and check they match, which is how the look-ahead faults above are now guarded.
 
 Seeds are fixed. `web/data.json` and `results/*.json` are the committed outputs.
 

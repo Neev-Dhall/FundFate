@@ -1,4 +1,4 @@
-import { forecast, similarTested, brier } from "./model.js";
+import { forecast, similarTested, brier, wilson, changeEffects } from "./model.js";
 
 const main = document.querySelector("#main");
 const D = await fetch("data.json").then((r) => r.json()).catch(() => null);
@@ -10,7 +10,8 @@ const F = Object.fromEntries(D.features.map((f, i) => [f, i]));
 const BY = D.decision_year + D.horizon;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pct = (p) => `${Math.round(p * 100)}%`;
-const fmt = (f, v) => v == null ? "Not stated" : D.labels[f][1] === "%" ? `${(v * 100).toFixed(2)}%` : String(Math.round(v));
+const FEES = new Set(["gross_min", "other_med", "mgmt_med"]);
+const fmt = (f, v) => v == null ? "Not stated" : D.labels[f][1] === "%" ? `${(v * 100).toFixed(2)}%${FEES.has(f) && v > 0.1 ? " as filed, likely a filing error" : ""}` : String(Math.round(v));
 const edgar = (s) => `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${s}&type=485&dateb=&owner=include&count=40`;
 D.funds.forEach((r) => { r.search = `${r.n} ${r.f}`.toLowerCase(); });
 const bySeries = new Map(D.funds.map((r) => [r.s, r]));
@@ -23,7 +24,8 @@ const rangeBar = (p) => `
 
 function trackRecord(p) {
   const s = similarTested(D.tested, p);
-  return `<p class="note"><strong>${s.gone} of ${s.n}</strong> test funds with the closest estimates (${pct(s.lo)} to ${pct(s.hi)}) were gone within three years.</p>`;
+  const [lo, hi] = wilson(s.gone, s.n);
+  return `<p class="note"><strong>Likely range: ${pct(lo)} to ${pct(hi)}.</strong> ${s.gone} of the ${s.n} test funds with the closest estimates (${pct(s.lo)} to ${pct(s.hi)}) were gone within three years. The range is the 95% interval around that share. It covers funds like this one on average, not what the model missed about this fund.</p>`;
 }
 
 function reasons(r) {
@@ -52,7 +54,7 @@ function funds() {
       <option value="p">Highest chance of going</option><option value="low">Lowest chance of going</option><option value="name">Name</option></select></label>
   </div>
   <p class="muted" id="count">${rows.length.toLocaleString("en-US")} funds${rows.length > 60 ? ", showing the first 60" : ""}</p>
-  <div class="scroll"><table><thead><tr><th>Fund</th><th class="n">Yearly cost</th><th class="n">Chance gone by end of ${BY}</th></tr></thead><tbody>${body || `<tr><td colspan="3">No fund matches. Try fewer words.</td></tr>`}</tbody></table></div>`;
+  <div class="scroll"><table><thead><tr><th>Fund</th><th class="n">Yearly cost</th><th class="n">Chance gone within three years</th></tr></thead><tbody>${body || `<tr><td colspan="3">No fund matches. Try fewer words.</td></tr>`}</tbody></table></div>`;
 }
 
 function fund(id) {
@@ -60,8 +62,9 @@ function fund(id) {
   if (!r) return `<h1>Fund not found</h1><p><a href="#funds">Back to all funds</a></p>`;
   return `<p><a href="#funds">All funds</a></p><h1>${esc(r.n)}</h1><p class="muted">${esc(r.f)} · SEC series ${r.s}</p>
   <div class="split"><section>
-    <h2>Chance it is gone by the end of ${BY}</h2>
+    <h2>Chance it is gone within three years</h2>
     <p class="big">${pct(r.p)}</p>${rangeBar(r.p)}
+    <p class="muted">Gone means it publishes no new prospectus after ${BY}. That can be checked once the ${BY + 1} filings are in.</p>
     <p>For comparison, ${pct(baseRate)} of all test funds were gone within three years.</p>
     ${trackRecord(r.p)}
     <h2>What moves this estimate</h2>${reasons(r)}
@@ -81,9 +84,12 @@ const SLIDERS = [["gross_min", 0, 0.03, 0.0005], ["other_med", 0, 0.02, 0.0005],
 function whatif(id) {
   const from = bySeries.get(id);
   const x = from ? [...from.x] : [...D.medians];
+  const start = [...x], p0 = forecast(D.trees, start);
   const draw = () => {
     const p = forecast(D.trees, x);
-    document.querySelector("#wi").innerHTML = `<p class="big">${pct(p)}</p>${rangeBar(p)}${trackRecord(p)}`;
+    const fx = changeEffects(D.trees, start, x).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    const why = fx.length ? `<h3>What your changes did</h3><ul class="reasons">${fx.map(([i, v]) => `<li><span>${D.labels[D.features[i]][0]}: ${fmt(D.features[i], start[i])} to ${fmt(D.features[i], x[i])}</span><span></span><span class="${Math.abs(v) < 0.02 ? "muted" : v > 0 ? "silent" : "heard"}">${Math.abs(v) < 0.02 ? "No real effect" : v > 0 ? "Raises the chance" : "Lowers the chance"}</span></li>`).join("")}</ul><p class="muted">Started at ${pct(p0)}. Each line is the effect of undoing that one change.</p>` : `<p class="muted">Move a slider to see what each change does.</p>`;
+    document.querySelector("#wi").innerHTML = `<p class="big">${pct(p)}</p>${rangeBar(p)}${trackRecord(p)}${why}`;
     SLIDERS.forEach(([f]) => { document.querySelector(`#o_${f}`).textContent = fmt(f, x[F[f]]); });
   };
   setTimeout(() => {
@@ -113,7 +119,7 @@ function gameView() {
   }
   const r = game.rounds[game.i];
   const fb = game.last ? `<p class="note">${esc(game.last.n)} ${game.last.y ? "<strong class='silent'>was gone</strong>" : "<strong class='heard'>still existed</strong>"} three years later. You said ${pct(game.last.g)}, the model said ${pct(game.last.p)}.</p>` : "";
-  return `<h1>Beat the model</h1><p class="lead">Ten real funds as they stood at the end of 2022. About 1 in 6 funds like these was gone by the end of 2025. How likely is this one?</p>${fb}
+  return `<h1>Beat the model</h1><p class="lead">Ten real funds as they stood at the end of 2022. About 1 in 6 funds like these published no new prospectus after 2024. How likely is this one?</p>${fb}
   <p class="muted">Fund ${game.i + 1} of 10 · your error ${game.you.toFixed(2)} · model ${game.model.toFixed(2)}</p>
   <h2>${esc(r.n)}</h2><p class="muted">${esc(r.f)}</p>${facts(r.x)}
   <div class="actions">${[[0.05, "Safe"], [0.2, "Some risk"], [0.5, "High risk"]].map(([g, t]) => `<button data-g="${g}">${t} (${pct(g)})</button>`).join("")}</div>`;
@@ -122,14 +128,20 @@ function gameView() {
 function evidence() {
   const H = D.holdout, S = H.scores;
   const row = (n, s) => `<tr><td>${n}</td><td class="n">${s.auc.toFixed(3)}</td><td class="n">${s.brier.toFixed(4)}</td></tr>`;
-  const g = H.gain_vs_fees_only, gl = H.gain_vs_logistic;
+  const g = H.gain_vs_fees_only, gl = H.gain_vs_logistic, N = D.notes, C = D.corrected.scores;
   const names = { "base rate": "Same guess for every fund", "fees only": "Fees only", "age and family": "Fee, age and family record", logistic: "Logistic regression, all facts", "additive trees": "Additive trees", "boosted trees": "Fund Fate (boosted trees)" };
   return `<h1>Evidence</h1>
   <p class="lead">We fixed the rules in a commit, then scored ${H.n.toLocaleString("en-US")} fund-years from 2020 to 2022 that the model had not learned from. ${pct(H.gone_rate)} of those funds were gone within three years.</p>
   <h2>Does it beat simpler methods?</h2>
   <div class="scroll"><table><thead><tr><th>Method</th><th class="n">Ranking (AUC, higher is better)</th><th class="n">Probability error (Brier, lower is better)</th></tr></thead>
   <tbody>${Object.keys(names).map((k) => row(names[k], S[k])).join("")}</tbody></table></div>
-  <p>Against fees alone, the ranking gain is between ${g.auc_gain[0].toFixed(3)} and ${g.auc_gain[1].toFixed(3)} and the probability error falls by ${pct(g.brier_skill[0])} to ${pct(g.brier_skill[1])} (95% intervals, resampling whole fund families). Against logistic regression the ranking gain is ${gl.auc_gain[0].toFixed(3)} to ${gl.auc_gain[1].toFixed(3)}.</p>
+  <p><strong>The fair comparison is logistic regression on the same facts.</strong> Against it the ranking gain is ${gl.auc_gain[0].toFixed(3)} to ${gl.auc_gain[1].toFixed(3)} and the probability error falls by ${pct(gl.brier_skill[0])} to ${pct(gl.brier_skill[1])}. Against fees alone, an easy baseline, the ranking gain is ${g.auc_gain[0].toFixed(3)} to ${g.auc_gain[1].toFixed(3)}. These are 95% intervals from resampling whole fund families.</p>
+  <p>The ${H.n.toLocaleString("en-US")} fund-years come from ${N.distinct_funds.toLocaleString("en-US")} different funds in ${N.families.toLocaleString("en-US")} families, so most funds appear in more than one year.</p>
+  <h2>Corrected rerun</h2>
+  <p>After the test, a review found two places where the code could see slightly later information: a register dated one year ahead when labelling training funds, and past-year returns first published after the decision year. Removing both changed the inputs of ${N.inputs_changed.toLocaleString("en-US")} of ${N.rows.toLocaleString("en-US")} fund-years, ${N.inputs_changed_test} of them in the test, and moved test estimates by ${(N.mean_shift * 100).toFixed(1)} percentage points on average. The table above is the original frozen run. The rerun is below, and the estimates on the Funds page use the corrected code.</p>
+  <div class="scroll"><table><thead><tr><th>Run</th><th class="n">Fund Fate (AUC)</th><th class="n">Logistic regression (AUC)</th><th class="n">Fund Fate (Brier)</th></tr></thead>
+  <tbody><tr><td>Original, frozen</td><td class="n">${S["boosted trees"].auc.toFixed(4)}</td><td class="n">${S.logistic.auc.toFixed(4)}</td><td class="n">${S["boosted trees"].brier.toFixed(4)}</td></tr>
+  <tr><td>Corrected rerun</td><td class="n">${C["boosted trees"].auc.toFixed(4)}</td><td class="n">${C.logistic.auc.toFixed(4)}</td><td class="n">${C["boosted trees"].brier.toFixed(4)}</td></tr></tbody></table></div>
   <h2>Each test year</h2>
   <div class="scroll"><table><thead><tr><th>Year of prospectus</th><th class="n">Fees only (AUC)</th><th class="n">Fund Fate (AUC)</th></tr></thead>
   <tbody>${Object.entries(H.by_year).map(([y, s]) => `<tr><td>${y}</td><td class="n">${s["fees only"].auc.toFixed(3)}</td><td class="n">${s["boosted trees"].auc.toFixed(3)}</td></tr>`).join("")}</tbody></table></div>
@@ -143,9 +155,10 @@ function evidence() {
   <h2>What this cannot tell you</h2>
   <ul>
     <li><strong>Gone is not one thing.</strong> It covers liquidations, mergers and takeovers where the fund carries on under a new owner. Only funds that keep the exact same name are excluded.</li>
+    <li><strong>Some closures were already under way.</strong> ${pct(N.gone_at_once)} of the test funds counted as gone never published another prospectus after the decision year. Leaving those out, ranking accuracy is ${N.auc_without_gone_at_once.toFixed(3)}.</li>
     <li><strong>No fund size.</strong> Assets under management are the best-known warning sign and are not in this data.</li>
-    <li><strong>Not perfectly blind.</strong> One early trial printed scores for the test years before the rules were fixed. Nothing was changed because of it.</li>
-    <li><strong>The live estimates are untested.</strong> Forecasts for ${D.decision_year} prospectuses can only be checked after ${BY}.</li>
+    <li><strong>Not perfectly blind.</strong> One early trial printed scores for the test years before the rules were fixed. Nothing was changed because of it. The practice years, 2015 to 2019, give ${D.dev["boosted trees"].auc.toFixed(3)}.</li>
+    <li><strong>The live estimates are untested.</strong> Forecasts for ${D.decision_year} prospectuses can only be checked once the ${BY + 1} filings are in.</li>
     <li><strong>It says nothing about returns.</strong> A fund that survives can still be a poor investment.</li>
   </ul>
   <p>Data: SEC Mutual Fund Prospectus Risk/Return Summary Data Sets and the SEC series and class register, to November 2026. The live model learned from ${D.trained_on.toLocaleString("en-US")} fund-years.</p>`;

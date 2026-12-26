@@ -7,23 +7,23 @@ import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
 from .extract import INTERIM, ROOT
-from .features import HORIZON, labels_as_of
+from .features import HORIZON, dataset_path, labels_as_of
 from .models import CANDIDATES
 
 DEV = [2015, 2016, 2017, 2018, 2019]
 HOLDOUT = [2020, 2021, 2022]
 
 
-def training_set(p: pd.DataFrame, year: int) -> pd.DataFrame:
+def training_set(p: pd.DataFrame, year: int, corrected: bool = False) -> pd.DataFrame:
     tr = p[p.fy + HORIZON + 1 <= year].copy()
-    tr["y_known"] = labels_as_of(p, year)[tr.index]
+    tr["y_known"] = labels_as_of(p, year, corrected)[tr.index]
     return tr[tr.y_known.notna()]
 
 
-def run(p: pd.DataFrame, years, models=CANDIDATES) -> pd.DataFrame:
+def run(p: pd.DataFrame, years, models=CANDIDATES, corrected: bool = False) -> pd.DataFrame:
     out = []
     for year in years:
-        tr, te = training_set(p, year), p[p.fy == year]
+        tr, te = training_set(p, year, corrected), p[p.fy == year]
         res = te[["series", "cik", "fy", "y"]].copy()
         for name, make in models.items():
             res[name] = make().fit(tr, tr.y_known).predict_proba(te)[:, 1]
@@ -49,25 +49,27 @@ def bootstrap_gain(res, model, base, n=1000, seed=20261226):
             continue
         auc.append(roc_auc_score(s.y, s[model]) - roc_auc_score(s.y, s[base]))
         skill.append(1 - brier_score_loss(s.y, s[model]) / brier_score_loss(s.y, s[base]))
-    q = lambda v: [float(x) for x in np.percentile(v, [2.5, 97.5])]
-    return {"auc_gain": q(auc), "brier_skill": q(skill)}
+    return {"auc_gain": [float(x) for x in np.percentile(auc, [2.5, 97.5])],
+            "brier_skill": [float(x) for x in np.percentile(skill, [2.5, 97.5])]}
 
 
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "dev"
-    p = pd.read_parquet(INTERIM / "dataset.parquet")
-    res = run(p, DEV if which == "dev" else HOLDOUT)
+    corrected = "corrected" in sys.argv[2:]
+    tag = f"{which}_corrected" if corrected else which
+    p = pd.read_parquet(dataset_path(corrected))
+    res = run(p, DEV if which == "dev" else HOLDOUT, corrected=corrected)
     names = list(CANDIDATES)
     print(scores(res, names).round(4))
     for year, g in res.groupby("fy"):
         print(year, len(g), round(g.y.mean(), 3), scores(g, names).auc.round(3).to_dict())
-    res.to_parquet(INTERIM / f"{which}_predictions.parquet", index=False)
+    res.to_parquet(INTERIM / f"{tag}_predictions.parquet", index=False)
     (ROOT / "results").mkdir(exist_ok=True)
     out = {"n": len(res), "gone_rate": round(float(res.y.mean()), 4),
            "scores": scores(res, names).round(4).to_dict("index"),
            "by_year": {int(y): scores(g, names).round(4).to_dict("index")
                        for y, g in res.groupby("fy")}}
-    for base in ("fees only", "logistic"):
+    for base in ("fees only", "age and family", "logistic"):
         out[f"gain_vs_{base.replace(' ', '_')}"] = bootstrap_gain(res, "boosted trees", base)
         print(base, out[f"gain_vs_{base.replace(' ', '_')}"])
-    json.dump(out, open(ROOT / "results" / f"{which}.json", "w"), indent=1)
+    json.dump(out, open(ROOT / "results" / f"{tag}.json", "w"), indent=1)

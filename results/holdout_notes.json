@@ -1,0 +1,10 @@
+{
+ "distinct_funds": 14190,
+ "families": 1384,
+ "gone_at_once": 0.3665,
+ "auc_without_gone_at_once": 0.7264,
+ "mean_shift": 0.008,
+ "inputs_changed": 6463,
+ "inputs_changed_test": 219,
+ "rows": 201430
+}

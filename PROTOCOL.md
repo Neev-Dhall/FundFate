@@ -65,3 +65,13 @@ scores for 2020 to 2022 (boosted trees about 0.73 against 0.64 for fees only). N
 feature or label choice was made from those numbers, but the holdout is not perfectly
 blind. Separately, a development-only run included a ticker feature that leaked later
 information; it was found and fixed before this protocol was written.
+
+## Addendum after the holdout was scored
+
+Nothing above was changed. A later code review found two look-ahead faults in the frozen
+pipeline: `labels_as_of` accepted a register dated one year after the cutoff, and
+`add_features` used past-year returns first published after the decision year. The frozen
+holdout result stays the headline. A corrected rerun (`evaluate holdout corrected`) is
+reported beside it: AUC 0.7393 against 0.7403, Brier 0.1187 in both. The live model in
+the app is trained with the corrected code. The 2025 forecasts can be checked once the
+2028 filings are in.

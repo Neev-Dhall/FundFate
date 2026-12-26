@@ -6,7 +6,7 @@ import pandas as pd
 
 from .evaluate import bootstrap_gain, scores, training_set
 from .extract import INTERIM, ROOT
-from .features import FEATURES, GROUPS, HORIZON, LAST_FULL_YEAR, load_register
+from .features import FEATURES, GROUPS, HORIZON, LAST_FULL_YEAR, dataset_path, load_register
 from .models import Boost
 
 LABELS = {
@@ -22,9 +22,11 @@ LABELS = {
 
 def _tree(node, cols):
     if "leaf_value" in node:
-        return round(node["leaf_value"], 5)
+        return round(node["leaf_value"], 6)
     return [cols.index(FEATURES[node["split_feature"]]) if cols else node["split_feature"],
-            node["threshold"], int(node["default_left"]),
+            node["threshold"],
+            # LightGBM reads a missing value as zero at nodes that saw none in training.
+            int(node["default_left"]) if node["missing_type"] == "NaN" else 2,
             _tree(node["left_child"], cols), _tree(node["right_child"], cols)]
 
 
@@ -59,12 +61,35 @@ def robustness(p, hold):
 
 
 def main():
-    p = pd.read_parquet(INTERIM / "dataset.parquet")
+    # Evidence comes from the frozen pipeline. The live model uses the corrected one.
+    p = pd.read_parquet(dataset_path())
+    live = pd.read_parquet(dataset_path(corrected=True))
     hold = pd.read_parquet(INTERIM / "holdout_predictions.parquet")
+    fixed = pd.read_parquet(INTERIM / "holdout_corrected_predictions.parquet")
     dev = json.load(open(ROOT / "results" / "dev.json"))
     res = json.load(open(ROOT / "results" / "holdout.json"))
+    res_fixed = json.load(open(ROOT / "results" / "holdout_corrected.json"))
+    for name, d in (("holdout", hold), ("holdout_corrected", fixed)):
+        d.round(5).to_csv(ROOT / "results" / f"{name}_predictions.csv.gz", index=False)
 
-    tr = training_set(p, LAST_FULL_YEAR)
+    last = p.groupby("series").fy.max()
+    gone = hold[hold.y == 1]
+    later = hold[gone.series.map(last).reindex(hold.index).fillna(-1) != hold.fy]
+    extra = {
+        "distinct_funds": int(hold.series.nunique()),
+        "families": int(hold.cik.nunique()),
+        "gone_at_once": _num((gone.series.map(last) == gone.fy).mean()),
+        "auc_without_gone_at_once": _num(scores(later, ["boosted trees"]).auc.iloc[0]),
+        "mean_shift": _num((hold["boosted trees"] - fixed["boosted trees"]).abs().mean()),
+    }
+    bars = ["bar_n", "bar_sd", "bar_min", "bar_mean", "bar_last"]
+    diff = ~(p[bars].fillna(-9).round(9) == live[bars].fillna(-9).round(9)).all(axis=1)
+    extra["inputs_changed"] = int(diff.sum())
+    extra["inputs_changed_test"] = int(diff[p.fy.isin(hold.fy.unique())].sum())
+    extra["rows"] = len(p)
+    json.dump(extra, open(ROOT / "results" / "holdout_notes.json", "w"), indent=1)
+
+    tr = training_set(live, LAST_FULL_YEAR, corrected=True)
     model = Boost(4).fit(tr, tr.y_known)
     booster = model.m.booster_
     dump = booster.dump_model()
@@ -81,11 +106,11 @@ def main():
                       for fs in GROUPS.values()]
             out.append({"s": r.series, "n": r.fund if isinstance(r.fund, str) else r.series,
                         "f": r.family, "p": _num(prob[i]), "g": groups,
-                        "x": [_num(r[f], 5) for f in FEATURES],
+                        "x": [None if pd.isna(r[f]) else float(r[f]) for f in FEATURES],
                         **({"y": int(r.y)} if with_outcome else {})})
         return out, float(contrib[0, -1])
 
-    now = p[p.fy == LAST_FULL_YEAR]
+    now = live[live.fy == LAST_FULL_YEAR]
     funds, bias = rows(now, False)
     game = p[(p.fy == 2022) & p.y.notna()].sample(400, random_state=7)
     game_rows = [dict(r, p=_num(q)) for r, q in zip(
@@ -105,6 +130,7 @@ def main():
         "labels": LABELS, "bias": bias, "trees": trees, "horizon": HORIZON,
         "decision_year": LAST_FULL_YEAR, "trained_on": len(tr),
         "funds": funds, "game": game_rows, "holdout": res, "dev": dev["scores"],
+        "corrected": res_fixed, "notes": extra,
         "calibration": cal, "robustness": rob,
         "tested": [[_num(a), int(b)] for a, b in
                    hold.sort_values("boosted trees")[["boosted trees", "y"]].to_numpy()[::4]],
@@ -112,7 +138,7 @@ def main():
         "gone_by_year": p[p.y.notna()].groupby("fy").y.mean().round(4).to_dict(),
     }
     json.dump(data, open(ROOT / "web" / "data.json", "w"), separators=(",", ":"))
-    check = {"prob": [float(x) for x in model.predict_proba(now.head(50))[:, 1]]}
+    check = {"prob": [round(float(x), 6) for x in model.predict_proba(now)[:, 1]]}
     json.dump(check, open(ROOT / "web" / "check.json", "w"))
     print(len(funds), len(trees), np.mean([f["p"] for f in funds]).round(3))
     for r in rob:
