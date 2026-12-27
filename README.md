@@ -19,8 +19,11 @@ nothing about returns.
 ## Run it
 
 ```sh
+git clone https://github.com/Neev-Dhall/FundFate.git && cd FundFate
 ./run.sh        # then open http://localhost:8000
 ```
+
+It needs only Python 3 to serve the files; nothing to install.
 
 The app is static files plus one JSON file. The model (400 small decision trees) runs in
 your browser; nothing is sent anywhere.
